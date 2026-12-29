@@ -1,0 +1,54 @@
+{
+  "axes_mm": {
+    "x": {
+      "absolute_error": 10.658572773400046,
+      "expected": 45.000000150000005,
+      "matches": false,
+      "observed": 34.34142737659996,
+      "relative_error": 0.23685717195269929
+    },
+    "y": {
+      "absolute_error": 4.34142727659996,
+      "expected": 30.0000002,
+      "matches": false,
+      "observed": 34.34142747659996,
+      "relative_error": 0.14471424158857038
+    },
+    "z": {
+      "absolute_error": 1.447142425533319,
+      "expected": 10.0000002,
+      "matches": false,
+      "observed": 11.447142625533319,
+      "relative_error": 0.14471423965904712
+    }
+  },
+  "axis_mismatches": [
+    "x",
+    "y",
+    "z"
+  ],
+  "exit_code": 1,
+  "input_sha256": "2387c70e41d03ad8658f9e5506a4b3caae1f43875efdfb3db5d60f3a307d9724",
+  "measurement_method": "freecad-optimal-bbox-no-triangulation",
+  "requested_scale": [
+    1.5,
+    1.0,
+    1.0
+  ],
+  "schema_version": 1,
+  "scope": "Positive axis-aligned scaling in one coordinate frame; extents and volume only. Not a geometry, topology, placement or manufacturing certification.",
+  "status": "measured_scale_mismatch",
+  "tolerances": {
+    "axis_absolute_mm": 0.0001,
+    "axis_relative": 1e-05,
+    "volume_relative": 0.005
+  },
+  "volume_agrees_but_axes_do_not": true,
+  "volume_mm3": {
+    "absolute_error": 2e-12,
+    "expected": 7402.203300817018,
+    "matches": true,
+    "observed": 7402.20330081702,
+    "relative_error": 2.701898230462341e-16
+  }
+}

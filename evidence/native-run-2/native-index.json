@@ -1,0 +1,98 @@
+{
+  "cases": [
+    {
+      "geometry_exception_type": "OCCError",
+      "knots_interval_error": true,
+      "original_unchanged": true,
+      "sample": "torus_negative_2p5x",
+      "transform_geometry": "raised",
+      "transform_shape": "returned"
+    },
+    {
+      "geometry_exception_type": "OCCError",
+      "knots_interval_error": true,
+      "original_unchanged": true,
+      "sample": "torus_negative_1p5x",
+      "transform_geometry": "raised",
+      "transform_shape": "returned"
+    },
+    {
+      "geometry_exception_type": "OCCError",
+      "knots_interval_error": true,
+      "original_unchanged": true,
+      "sample": "torus_negative_uniform",
+      "transform_geometry": "raised",
+      "transform_shape": "returned"
+    },
+    {
+      "direct_measurement": {
+        "extents_mm": [
+          75.0000002,
+          30.000000200000002,
+          10.000000200000002
+        ],
+        "solid_count": 1,
+        "valid": true,
+        "volume_mm3": 12377.173185457834
+      },
+      "original_unchanged": true,
+      "sample": "torus_positive_2p5x",
+      "transform_geometry": "returned",
+      "transform_shape": "returned"
+    },
+    {
+      "direct_measurement": {
+        "extents_mm": [
+          45.0000002,
+          30.000000200000002,
+          10.000000200000002
+        ],
+        "solid_count": 1,
+        "valid": true,
+        "volume_mm3": 7426.303911274701
+      },
+      "original_unchanged": true,
+      "sample": "torus_positive_1p5x",
+      "transform_geometry": "returned",
+      "transform_shape": "returned"
+    },
+    {
+      "direct_measurement": {
+        "extents_mm": [
+          25.000000200000002,
+          20.000000200000002,
+          30.000000200000002
+        ],
+        "solid_count": 1,
+        "valid": true,
+        "volume_mm3": 15000.0
+      },
+      "original_unchanged": true,
+      "sample": "box_2p5x",
+      "transform_geometry": "returned",
+      "transform_shape": "returned"
+    },
+    {
+      "direct_measurement": {
+        "extents_mm": [
+          25.000000200000002,
+          10.000000199999999,
+          45.0000002
+        ],
+        "solid_count": 1,
+        "valid": true,
+        "volume_mm3": 11250.0
+      },
+      "original_unchanged": true,
+      "sample": "box_anisotropic",
+      "transform_geometry": "returned",
+      "transform_shape": "returned"
+    }
+  ],
+  "freecad_version": [
+    "1",
+    "0",
+    "0"
+  ],
+  "occt_version": "7.8.1"
+}

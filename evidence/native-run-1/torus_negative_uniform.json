@@ -1,0 +1,29 @@
+{
+  "after": {
+    "extents_mm": [
+      60.0000001,
+      60.0000002,
+      20.0000002
+    ],
+    "solid_count": 1,
+    "valid": true,
+    "volume_mm3": 39478.41760435743
+  },
+  "before": {
+    "extents_mm": [
+      30.0000001,
+      30.0000002,
+      10.0000002
+    ],
+    "solid_count": 1,
+    "valid": true,
+    "volume_mm3": 4934.802200544679
+  },
+  "measurement_method": "freecad-optimal-bbox-no-triangulation",
+  "requested_scale": [
+    2.0,
+    2.0,
+    2.0
+  ],
+  "schema_version": 1
+}
