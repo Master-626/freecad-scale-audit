@@ -251,6 +251,51 @@ class CaptureTests(unittest.TestCase):
             with self.subTest(kind=kind), self.assertRaises(InvalidInput):
                 measure(shape)
 
+    def test_solid_rejects_non_boundary_orientations_and_nested_strays(self):
+        for orient in ("Internal", "External"):
+            shape = Shape(solid(ONE, 1))
+            shape.SubShapes = (
+                SimpleNamespace(ShapeType="Shell", Orientation="Forward"),
+                SimpleNamespace(ShapeType="Shell", Orientation=orient),
+            )
+            with self.subTest(direct_shell=orient), self.assertRaisesRegex(
+                InvalidInput, "non_boundary_orientation"
+            ):
+                measure(shape)
+        # Nested stray vertex under a Face
+        face = SimpleNamespace(
+            ShapeType="Face",
+            Orientation="Forward",
+            SubShapes=(
+                SimpleNamespace(ShapeType="Wire", Orientation="Forward"),
+                SimpleNamespace(ShapeType="Vertex", Orientation="Internal"),
+            ),
+        )
+        shell = SimpleNamespace(ShapeType="Shell", Orientation="Forward", SubShapes=(face,))
+        shape = Shape(solid(ONE, 1))
+        shape.SubShapes = (shell,)
+        with self.assertRaisesRegex(InvalidInput, "unexpected_subshape"):
+            measure(shape)
+        # Nested Internal edge under a Wire
+        wire = SimpleNamespace(
+            ShapeType="Wire",
+            Orientation="Forward",
+            SubShapes=(SimpleNamespace(ShapeType="Edge", Orientation="Internal"),),
+        )
+        face2 = SimpleNamespace(ShapeType="Face", Orientation="Forward", SubShapes=(wire,))
+        shell2 = SimpleNamespace(ShapeType="Shell", Orientation="Forward", SubShapes=(face2,))
+        shape2 = Shape(solid(ONE, 1))
+        shape2.SubShapes = (shell2,)
+        with self.assertRaisesRegex(InvalidInput, "non_boundary_orientation"):
+            measure(shape2)
+        # Valid hollow solid mock (Forward outer shell + Reversed inner shell)
+        hollow = Shape(solid(ONE, 1))
+        hollow.SubShapes = (
+            SimpleNamespace(ShapeType="Shell", Orientation="Forward"),
+            SimpleNamespace(ShapeType="Shell", Orientation="Reversed"),
+        )
+        self.assertEqual(measure(hollow)["volume_mm3"], 1)
+
 
 class VerifierTests(unittest.TestCase):
     """Substitute only the native reader. The expected values come from a copy."""
@@ -485,6 +530,66 @@ if os.environ.get("SCALE_AUDIT_NATIVE") == "1":
             hollow = box.cut(cavity).Solids[0]
             self.assertEqual(len(hollow.Shells), 2)
             self.assertAlmostEqual(measure(hollow)["volume_mm3"], 5992)
+
+        def test_native_solid_rejects_internal_and_external_child_shells(self):
+            name = "box_2p5x-source.brep"
+            base = (RUN / name).read_text(encoding="ascii")
+            shifted = base.replace(
+                "Locations 0\n",
+                "Locations 1\n1\n1 0 0 100\n0 1 0 0\n0 0 1 0\n",
+                1,
+            )
+            for tag, expected_orient in (("i", "Internal"), ("e", "External")):
+                brep = shifted.replace("+2 0 *", f"+2 0 {tag}2 1 *", 1)
+                shape = Part.Shape()
+                shape.importBrepFromString(brep)
+                self.assertEqual(shape.ShapeType, "Solid")
+                if expected_orient == "Internal":
+                    self.assertTrue(shape.isValid())
+                self.assertEqual(shape.SubShapes[-1].ShapeType, "Shell")
+                self.assertEqual(shape.SubShapes[-1].Orientation, expected_orient)
+                self.assertGreater(shape.optimalBoundingBox(False, False).XLength, 100)
+                with self.subTest(orientation=expected_orient), self.assertRaisesRegex(
+                    InvalidInput, "non_boundary_orientation"
+                ):
+                    measure(shape)
+
+        def test_native_solid_rejects_face_with_stray_internal_vertex(self):
+            name = "box_2p5x-source.brep"
+            brep = (RUN / name).read_text(encoding="ascii")
+            brep = brep.replace(
+                "TShapes 34\n",
+                "TShapes 35\nVe\n1e-07\n100 100 100\n0 0\n\n0101101\n*\n",
+                1,
+            )
+            brep = brep.replace("+4 0 *", "+4 0 i35 0 *", 1)
+            shape = Part.Shape()
+            shape.importBrepFromString(brep)
+            self.assertEqual(shape.ShapeType, "Solid")
+            self.assertTrue(shape.isValid())
+            self.assertEqual([c.ShapeType for c in shape.SubShapes], ["Shell"])
+            self.assertGreater(shape.optimalBoundingBox(False, False).XLength, 90)
+            with self.assertRaisesRegex(InvalidInput, "unexpected_subshape"):
+                measure(shape)
+            with tempfile.TemporaryDirectory() as tmp:
+                root = shutil.copytree(RUN, Path(tmp) / "run")
+                (root / name).write_bytes(brep.encode("ascii"))
+                cp = subprocess.run(
+                    [sys.executable, "-B", VERIFIER, root],
+                    capture_output=True,
+                    timeout=90,
+                )
+                self.assertNotEqual(cp.returncode, 0)
+                self.assertIn(b"unexpected_subshape", cp.stderr)
+                self.assertNotIn(b"Traceback", cp.stderr)
+
+        def test_native_normal_solid_passes_measure(self):
+            box = Part.makeBox(10, 20, 30)
+            m = measure(box)
+            self.assertTrue(m["valid"])
+            self.assertEqual(m["solid_count"], 1)
+            self.assertAlmostEqual(m["volume_mm3"], 6000)
+            self.assertEqual([round(v, 6) for v in m["extents_mm"]], [10, 20, 30])
 
         def test_native_verifier_rejects_damaged_copies(self):
             def run(root):

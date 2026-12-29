@@ -4,6 +4,37 @@ from pathlib import Path
 
 from scale_audit import InvalidInput, METHOD, vec3
 
+_ALLOWED_CHILD_TYPES = {
+    "Solid": ("Shell",),
+    "Shell": ("Face",),
+    "Face": ("Wire",),
+    "Wire": ("Edge",),
+    "Edge": ("Vertex",),
+    "Vertex": (),
+}
+_BOUNDARY_ORIENTATIONS = ("Forward", "Reversed")
+
+
+def _check_boundary_topology(shape):
+    # OCCT accepts Internal/External child shells and nested stray vertices,
+    # edges, wires, or faces inside a valid Solid. They can enlarge
+    # optimalBoundingBox without contributing to Volume.
+    stack = [shape]
+    while stack:
+        current = stack.pop()
+        orientation = getattr(current, "Orientation", None)
+        if orientation is not None and orientation not in _BOUNDARY_ORIENTATIONS:
+            raise InvalidInput("solid_contains_non_boundary_orientation")
+        current_type = getattr(current, "ShapeType", None)
+        allowed = _ALLOWED_CHILD_TYPES.get(current_type, ())
+        for child in getattr(current, "SubShapes", ()):
+            child_type = getattr(child, "ShapeType", None)
+            if current is shape and child_type != "Shell":
+                raise InvalidInput("solid_contains_non_shell_geometry")
+            if child_type not in allowed:
+                raise InvalidInput("solid_contains_unexpected_subshape")
+            stack.append(child)
+
 
 def measure(shape):
     if shape.isNull():
@@ -12,10 +43,7 @@ def measure(shape):
     # FreeCAD exposes the top-level type even when Solids has length one.
     if hasattr(shape, "ShapeType") and shape.ShapeType != "Solid":
         raise InvalidInput("expected_top_level_solid")
-    # OCCT accepts internal vertices, edges and faces directly on a solid.
-    # They can enlarge its bounds without contributing to its volume.
-    if any(child.ShapeType != "Shell" for child in getattr(shape, "SubShapes", ())):
-        raise InvalidInput("solid_contains_non_shell_geometry")
+    _check_boundary_topology(shape)
     # Use exact-geometry optimal bounds instead of potentially loose or
     # display-mesh-dependent Shape.BoundBox.
     bbox = shape.optimalBoundingBox(False, False)
